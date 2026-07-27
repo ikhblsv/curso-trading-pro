@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Curso de Trading — Programa Completo</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --bg:#0D1117; --surface:#141A22; --surface-2:#1B232D; --border:#26313E;
+    --text:#EDF2F6; --text-muted:#8B96A6; --text-faint:#5C6675;
+    --accent:#4C9FE8; --accent-dim:rgba(76,159,232,0.14);
+    --green:#2FBE72; --green-dim:rgba(47,190,114,0.14);
+    --red:#F0555B; --red-dim:rgba(240,85,91,0.14);
+    --display:'Space Grotesk', sans-serif; --body:'Inter', sans-serif; --mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{ background:var(--bg); color:var(--text); font-family:var(--body); line-height:1.6; -webkit-font-smoothing:antialiased; }
+  body::before{
+    content:""; position:fixed; inset:0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size:64px 64px; opacity:0.06; pointer-events:none;
+  }
+  main{ max-width:920px; margin:0 auto; padding:100px 24px 120px; position:relative; }
+  .eyebrow{ font-family:var(--mono); font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-faint); margin-bottom:18px; }
+  h1{ font-family:var(--display); font-weight:600; font-size:clamp(32px,5vw,52px); letter-spacing:-0.01em; margin-bottom:18px; }
+  h1 .hl{ color:var(--accent); }
+  .lede{ color:var(--text-muted); font-size:17px; max-width:60ch; margin-bottom:64px; }
+
+  .tier{ margin-bottom:56px; }
+  .tier-head{ display:flex; align-items:baseline; gap:14px; margin-bottom:20px; }
+  .tier-head h2{ font-family:var(--display); font-size:22px; font-weight:600; }
+  .tier-head .count{ font-family:var(--mono); font-size:12px; color:var(--text-faint); }
+  .tier-head .tier-tag{ font-family:var(--mono); font-size:10.5px; padding:4px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:.06em; }
+  .tag-beginner{ background:var(--green-dim); color:var(--green); border:1px solid var(--green); }
+  .tag-intermediate{ background:var(--accent-dim); color:var(--accent); border:1px solid var(--accent); }
+  .tag-pro{ background:var(--red-dim); color:var(--red); border:1px solid var(--red); }
+
+  .lesson-list{ display:flex; flex-direction:column; gap:12px; }
+  .lesson-card{
+    display:flex; align-items:center; gap:18px;
+    background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:20px 22px; text-decoration:none; color:var(--text);
+    transition:border-color .2s ease, transform .2s ease;
+  }
+  .lesson-card:hover{ border-color:var(--accent); transform:translateX(4px); }
+  .lesson-num{ font-family:var(--mono); font-size:13px; color:var(--accent); background:var(--accent-dim); border:1px solid var(--accent); width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .lesson-info h3{ font-family:var(--display); font-size:16px; margin-bottom:3px; }
+  .lesson-info p{ color:var(--text-muted); font-size:13px; }
+  .lesson-arrow{ margin-left:auto; color:var(--text-faint); font-family:var(--mono); font-size:14px; }
+
+  footer{ text-align:center; color:var(--text-faint); font-family:var(--mono); font-size:11.5px; margin-top:40px; }
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">Curso de Trading — Programa Completo</div>
+<h1>Aprende a leer el mercado como un <span class="hl">libro.</span></h1>
+<p class="lede">Todas las lecciones del curso, transformadas en una presentación completa y fácil de leer, con explicaciones detalladas, ejemplos reales de gráficos y todos los diagramas. Elige un nivel y comienza.</p>
+<div class="tier">
+<div class="tier-head">
+<span class="tier-tag tag-beginner">Principiante</span>
+<h2>Fundamentos</h2>
+<span class="count">2 lecciones</span>
+</div>
+<div class="lesson-list">
+<a class="lesson-card" href="beginner-lesson-01.html">
+<div class="lesson-num">01</div>
+<div class="lesson-info"><h3>Cómo Leer las Velas Como un Libro</h3><p>La anatomía de una vela, los tres tipos principales, el impulso y las dos reglas que cambian por completo tu forma de analizar el precio.</p></div>
+<div class="lesson-arrow">→</div>
+</a>
+<a class="lesson-card" href="beginner-lesson-02.html">
+<div class="lesson-num">02</div>
+<div class="lesson-info"><h3>3 Razones por las que el 90 % de los Traders Pierden su Cuenta</h3><p>Mover el stop, operar sin un sistema y caer en el sobretrading: los errores que terminan con la mayoría de las carreras y cómo corregirlos.</p></div>
+<div class="lesson-arrow">→</div>
+</a>
+</div>
+</div>
+<div class="tier">
+<div class="tier-head">
+<span class="tier-tag tag-intermediate">Intermedio</span>
+<h2>Lectura del Mercado</h2>
+<span class="count">2 lecciones</span>
+</div>
+<div class="lesson-list">
+<a class="lesson-card" href="intermediate-lesson-01.html">
+<div class="lesson-num">01</div>
+<div class="lesson-info"><h3>Estructura del Mercado</h3><p>Máximos crecientes, mínimos crecientes, Break of Structure, impulso frente a corrección y la trampa de la estructura interna.</p></div>
+<div class="lesson-arrow">→</div>
+</a>
+<a class="lesson-card" href="intermediate-lesson-02.html">
+<div class="lesson-num">02</div>
+<div class="lesson-info"><h3>Por Qué Opero con una Relación Riesgo-Beneficio de 1:1</h3><p>Las matemáticas, la psicología y los datos que respaldan un enfoque de baja variabilidad.</p></div>
+<div class="lesson-arrow">→</div>
+</a>
+</div>
+</div>
+<div class="tier">
+<div class="tier-head">
+<span class="tier-tag tag-pro">PRO</span>
+<h2>Modelos de Entrada SMC</h2>
+<span class="count">3 lecciones</span>
+</div>
+<div class="lesson-list">
+<a class="lesson-card" href="pro-lesson-01.html">
+<div class="lesson-num">01</div>
+<div class="lesson-info"><h3>Dominando la Liquidez</h3><p>Liquidez compradora y vendedora, barridos de liquidez y cómo operar junto a los grandes participantes del mercado.</p></div>
+<div class="lesson-arrow">→</div>
+</a>
+<a class="lesson-card" href="pro-lesson-02.html">
+<div class="lesson-num">02</div>
+<div class="lesson-info"><h3>The Mitigation Block</h3><p>Por qué el precio regresa para mitigar órdenes institucionales y cómo utilizar este bloque para encontrar una entrada.</p></div>
+<div class="lesson-arrow">→</div>
+</a>
+<a class="lesson-card" href="pro-lesson-03.html">
+<div class="lesson-num">03</div>
+<div class="lesson-info"><h3>The Breaker Block</h3><p>El mecanismo detrás de las verdaderas reversiones y uno de los conceptos más exigentes dentro de SMC.</p></div>
+<div class="lesson-arrow">→</div>
+</a>
+</div>
+</div>
+<footer>7 lecciones · 3 niveles · Programa Completo</footer>
+</main>
+</body>
+</html>

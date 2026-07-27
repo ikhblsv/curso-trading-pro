@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>The Mitigation Block — Lección PRO 02</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --bg:#0D1117;
+    --surface:#141A22;
+    --surface-2:#1B232D;
+    --border:#26313E;
+    --text:#EDF2F6;
+    --text-muted:#8B96A6;
+    --text-faint:#5C6675;
+    --accent:#4C9FE8;
+    --accent-dim:rgba(76,159,232,0.14);
+    --green:#2FBE72;
+    --green-dim:rgba(47,190,114,0.14);
+    --red:#F0555B;
+    --red-dim:rgba(240,85,91,0.14);
+    --amber:#E0A030;
+    --amber-dim:rgba(224,160,48,0.14);
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{ background:var(--bg); color:var(--text); font-family:var(--body); line-height:1.6; -webkit-font-smoothing:antialiased; }
+
+  body::before{
+    content:""; position:fixed; inset:0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 64px 64px; opacity:0.06; pointer-events:none; z-index:0;
+  }
+
+  /* ---------- ambient theme glow layers ---------- */
+  .glow{ position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0; transition:opacity 1.1s ease; }
+  #glow-blue{ background:radial-gradient(circle at 75% 20%, rgba(76,159,232,0.10), transparent 55%); }
+  #glow-green{ background:radial-gradient(circle at 75% 20%, rgba(47,190,114,0.10), transparent 55%); }
+  #glow-red{ background:radial-gradient(circle at 75% 20%, rgba(240,85,91,0.10), transparent 55%); }
+  .glow.active{ opacity:1; }
+
+  /* ---------- ambient drifting candles ---------- */
+  .ambient{ position:fixed; inset:0; overflow:hidden; z-index:0; pointer-events:none; }
+  .ambient span{ position:absolute; bottom:-200px; width:28px; border-radius:3px; opacity:0.05; animation:drift linear infinite; }
+  @keyframes drift{ 0%{ transform:translateY(0); } 100%{ transform:translateY(-140vh); } }
+
+  ::selection{ background:var(--accent-dim); color:var(--accent); }
+  a{ color:var(--accent); }
+
+  .eyebrow{ font-family:var(--mono); font-size:12px; letter-spacing:0.12em; text-transform:uppercase; color:var(--accent); display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  .eyebrow .num{ color:var(--text-faint); }
+  .eyebrow .time{ color:var(--text-faint); margin-left:auto; }
+
+  h1,h2,h3{ font-family:var(--display); font-weight:600; letter-spacing:-0.01em; }
+
+  /* ---------- progress rail ---------- */
+  .rail{ position:fixed; left:28px; top:50%; transform:translateY(-50%); z-index:50; display:flex; flex-direction:column; gap:12px; align-items:flex-start; }
+  .rail-line{ position:absolute; left:5px; top:6px; bottom:6px; width:1px; background:var(--border); z-index:-1; }
+  .rail-fill{ position:absolute; left:5px; top:6px; width:1px; background:var(--accent); height:0%; transition:height .4s ease; z-index:-1; }
+  .rail-dot{ display:flex; align-items:center; gap:10px; background:none; border:none; cursor:pointer; padding:0; color:var(--text-faint); font-family:var(--mono); font-size:11px; opacity:0.55; transition:opacity .3s ease, color .3s ease; }
+  .rail-dot .dot{ width:11px; height:11px; border-radius:50%; border:1.5px solid var(--text-faint); background:var(--bg); flex-shrink:0; transition:all .3s ease; }
+  .rail-dot .label{ max-width:0; overflow:hidden; white-space:nowrap; transition:max-width .3s ease; }
+  .rail-dot:hover .label, .rail-dot.active .label{ max-width:160px; }
+  .rail-dot.active{ opacity:1; color:var(--text); }
+  .rail-dot.active .dot{ border-color:var(--accent); background:var(--accent); box-shadow:0 0 0 4px var(--accent-dim); }
+  @media (max-width:900px){ .rail{ display:none; } }
+
+  main{ position:relative; z-index:1; }
+  section{ min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:110px clamp(24px,8vw,140px); border-bottom:1px solid var(--border); position:relative; }
+  .section-inner{ max-width:1140px; margin:0 auto; width:100%; position:relative; }
+  .grid-2{ display:grid; grid-template-columns:1.05fr 0.95fr; gap:64px; align-items:center; }
+  @media (max-width:900px){ .grid-2{ grid-template-columns:1fr; gap:40px; } }
+
+  .body-copy{ font-size:17px; color:var(--text-muted); max-width:64ch; }
+  .body-copy + .body-copy{ margin-top:16px; }
+  .body-copy strong{ color:var(--text); font-weight:600; }
+
+  .block-title{ font-size:clamp(26px,3.2vw,38px); margin-bottom:22px; color:var(--text); }
+
+  /* callouts */
+  .callout{ border-left:3px solid var(--accent); background:var(--surface); padding:14px 18px; border-radius:0 10px 10px 0; font-size:14.5px; color:var(--text-muted); margin-top:18px; max-width:64ch; }
+  .callout .callout-label{ font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); display:block; margin-bottom:6px; }
+  .callout.warn{ border-left-color:var(--amber); }
+  .callout.warn .callout-label{ color:var(--amber); }
+  .callout.tip{ border-left-color:var(--green); }
+  .callout.tip .callout-label{ color:var(--green); }
+
+  .diagram-card, .chart-wrap{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:26px; position:relative; overflow:visible; }
+  .diagram-card svg{ width:100%; height:auto; display:block; }
+  .chart-scroll{ overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; border-radius:8px; }
+  .chart-scroll svg{ display:block; height:auto; width:900px; }
+  @media (min-width:820px){ .chart-scroll svg{ width:100%; } }
+  .chart-scroll::-webkit-scrollbar{ height:6px; }
+  .chart-scroll::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px; }
+  .scroll-nudge{ display:none; font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-top:8px; letter-spacing:.06em; text-transform:uppercase; }
+  @media (max-width:819px){ .scroll-nudge{ display:block; } }
+
+  /* reveal on scroll — gated behind confirmed JS support, so content is visible by default without it */
+  html.js-ready .reveal{ opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s ease; }
+  html.js-ready section.in-view .reveal{ opacity:1; transform:translateY(0); }
+  html.js-ready section.in-view .reveal.d1{ transition-delay:.08s; }
+  html.js-ready section.in-view .reveal.d2{ transition-delay:.18s; }
+
+  html.js-ready .draw{ stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1); }
+  html.js-ready section.in-view .draw{ stroke-dashoffset:0; }
+  html.js-ready .fade-in{ opacity:0; transition:opacity .6s ease; }
+  html.js-ready section.in-view .fade-in{ opacity:1; }
+  html.js-ready .fade-in.t1{ transition-delay:.5s; } html.js-ready .fade-in.t2{ transition-delay:.7s; } html.js-ready .fade-in.t3{ transition-delay:.9s; }
+  html.js-ready .fade-in.t4{ transition-delay:1.1s; } html.js-ready .fade-in.t5{ transition-delay:1.3s; } html.js-ready .fade-in.t6{ transition-delay:1.5s; }
+  html.js-ready .grow{ transform-origin:bottom; transform:scaleY(0); transition:transform .8s cubic-bezier(.4,0,.2,1); }
+  html.js-ready section.in-view .grow{ transform:scaleY(1); }
+
+  .chip-bg-blue{ fill:var(--accent-dim); stroke:var(--accent); stroke-width:1; }
+  .chip-text-blue{ fill:var(--accent); font-family:var(--mono); font-size:11px; }
+  .grid-line{ stroke:var(--border); stroke-width:1; stroke-dasharray:3 4; }
+  .axis-label{ font-family:var(--mono); font-size:9px; fill:var(--text-faint); }
+  .ticker-label{ font-family:var(--mono); font-size:11px; fill:var(--text-muted); letter-spacing:.05em; }
+  .anno-label{ font-family:var(--mono); font-size:10px; fill:var(--accent); }
+
+  /* pop-in floating badges — same progressive-enhancement gating */
+  .badge{ position:absolute; background:var(--surface-2); border:1px solid var(--border); border-radius:20px; padding:7px 14px; font-family:var(--mono); font-size:11.5px; color:var(--text); pointer-events:none; z-index:6; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  html.js-ready .badge{ opacity:0; transform:scale(.6) rotate(-6deg); transition:opacity .55s cubic-bezier(.34,1.56,.64,1), transform .55s cubic-bezier(.34,1.56,.64,1); }
+  html.js-ready section.in-view .badge{ opacity:1; transform:scale(1) rotate(-2deg); }
+  .badge.dot-green::before{ content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--green); margin-right:7px; }
+  .badge.dot-red::before{ content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--red); margin-right:7px; }
+  .badge.dot-blue::before{ content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent); margin-right:7px; }
+  @media (max-width:600px){
+    .badge{ font-size:10px; padding:6px 10px; white-space:normal; max-width:58%; line-height:1.35; box-shadow:0 6px 16px rgba(0,0,0,.35); }
+  }
+
+  /* ---------- hero ---------- */
+  .hero{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:60px clamp(24px,8vw,140px); text-align:center; border-bottom:1px solid var(--border); position:relative; }
+  .hero-eyebrow{ font-family:var(--mono); font-size:13px; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-faint); margin-bottom:28px; }
+  .hero h1{ font-size:clamp(38px,6.4vw,74px); line-height:1.05; max-width:16ch; margin:0 auto 28px; }
+  .hero h1 .hl{ color:var(--accent); }
+  .hero p{ color:var(--text-muted); font-size:18px; max-width:52ch; margin:0 auto 36px; }
+  .hero-candle{ width:120px; height:180px; margin:0 auto 40px; }
+  .objectives{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; max-width:620px; margin:0 auto 44px; }
+  .objectives span{ font-family:var(--mono); font-size:11.5px; color:var(--text-muted); background:var(--surface); border:1px solid var(--border); padding:7px 14px; border-radius:20px; }
+  .scroll-hint{ font-family:var(--mono); font-size:11px; color:var(--text-faint); display:flex; flex-direction:column; align-items:center; gap:10px; letter-spacing:0.1em; text-transform:uppercase; }
+  .scroll-hint .line{ width:1px; height:36px; background:linear-gradient(var(--text-faint), transparent); animation:pulse 2s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:.3; } 50%{ opacity:1; } }
+
+  .rule-card{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px 24px; display:flex; gap:16px; align-items:flex-start; }
+  .rule-card + .rule-card{ margin-top:14px; }
+  .rule-num{ font-family:var(--mono); font-size:13px; color:var(--accent); background:var(--accent-dim); border:1px solid var(--accent); width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .rule-card h4{ font-family:var(--display); font-size:16px; margin-bottom:6px; }
+  .rule-card p{ color:var(--text-muted); font-size:14.5px; }
+
+  .recap-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:8px; }
+  @media (max-width:700px){ .recap-grid{ grid-template-columns:1fr; } }
+  .recap-card{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .recap-card .tag{ font-family:var(--mono); font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.08em; }
+  .recap-card h4{ font-family:var(--display); font-size:16px; margin:8px 0 6px; }
+  .recap-card p{ color:var(--text-muted); font-size:13.5px; }
+
+  .next-lesson{ margin-top:36px; display:inline-flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); padding:14px 20px; border-radius:12px; font-family:var(--mono); font-size:12.5px; color:var(--text-muted); }
+  .next-lesson strong{ color:var(--text); font-family:var(--display); font-size:14px; }
+
+  .twin-charts{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:700px){ .twin-charts{ grid-template-columns:1fr; } }
+  .twin-charts .chart-wrap h5{ font-family:var(--mono); font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-bottom:10px; }
+
+  footer{ padding:60px clamp(24px,8vw,140px) 80px; text-align:center; color:var(--text-faint); font-family:var(--mono); font-size:12px; }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js-ready');</script>
+<div class="glow" id="glow-blue"></div>
+<div class="glow" id="glow-green"></div>
+<div class="glow" id="glow-red"></div>
+<div class="ambient" id="ambient"></div>
+<nav class="rail" id="rail">
+<div class="rail-line"></div>
+<div class="rail-fill" id="railFill"></div>
+</nav>
+<main>
+<!-- HERO -->
+<section class="hero" id="hero-section">
+<div>
+<div class="hero-eyebrow">Nivel PRO — Lección 02</div>
+<svg class="hero-candle" id="heroCandle" style="width:220px; height:auto;" viewbox="0 0 240 140">
+<polyline class="draw-hero" fill="none" pathlength="1" points="10,40 50,90 90,50 130,95 170,45 210,20" stroke="var(--text-faint)" stroke-width="3"></polyline>
+<circle cx="90" cy="50" fill="var(--accent)" r="4"></circle>
+<circle cx="170" cy="45" fill="var(--accent)" r="4"></circle>
+<circle cx="210" cy="20" fill="var(--green)" r="5"></circle>
+</svg>
+<h1>Por qué el precio sigue <span class="hl">regresando.</span></h1>
+<p>Una versión completa y fácil de leer de esta lección: la mecánica del Mitigation Block, por qué el precio regresa hacia los traders institucionales atrapados y cómo entrar con un riesgo mínimo.</p>
+<div class="objectives">
+<span>✓ Comprende la jerarquía del mercado</span>
+<span>✓ Identifica Mitigation Blocks bajistas y alcistas</span>
+<span>✓ Utiliza correctamente las temporalidades fractales</span>
+<span>✓ Gestiona la operación</span>
+</div>
+<div class="scroll-hint"><div class="line"></div>Desplázate</div>
+</div>
+</section>
+ 1. INTRODUCCIÓN 
+<section data-index="0" data-label="Introducción" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">01 / 10</span> Introducción <span class="time">00:00–00:30</span></div>
+<h2 class="block-title reveal d1">Un stop mínimo, una lógica clara y sin adivinanzas</h2>
+<p class="body-copy reveal d2">Durante el último mes, las operaciones basadas en un solo concepto cerraron con beneficios sólidos. Hoy vamos a hablar del <strong>Mitigation Block</strong> — uno de los mejores modelos de entrada, porque permite entrar con un stop mínimo y una lógica clara.</p>
+<p class="body-copy reveal d2">Desglosaré su mecánica: por qué el precio regresa exactamente a esta zona, qué hacen allí los grandes participantes y cómo puedes utilizarlo dentro de tu propia estrategia.</p>
+</div>
+</section>
+ 2. CONTENIDO 
+<section data-index="1" data-label="Contenido" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">02 / 10</span> Contenido <span class="time">00:30–01:00</span></div>
+<h2 class="block-title reveal d1">Esta lección exige razonamiento real</h2>
+<p class="body-copy reveal d2">Veremos cómo está estructurado realmente el mercado, qué significa exactamente que haya «traders atrapados», por qué el algoritmo hace regresar el precio hacia ellos y cómo identificar estos puntos de entrada. Aviso: no es una lección de «tres pasos sencillos»; tendrás que comprender la lógica. Pero este concepto realmente funciona.</p>
+</div>
+</section>
+ 3. CÓMO FUNCIONA REALMENTE EL MERCADO 
+<section data-index="2" data-label="Jerarquía" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">03 / 10</span> Cómo Funciona Realmente el Mercado <span class="time">01:00–02:00</span></div>
+<h2 class="block-title reveal d1">Son algoritmos, no solo oferta y demanda</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">Desde que el trading pasó a ser completamente electrónico, la acción del precio está impulsada por algoritmos. El algoritmo tiene dos funciones principales: proporcionar liquidez y reequilibrar las zonas de desequilibrio. ¿Quién está detrás de estos algoritmos? Existe una jerarquía: <strong>los bancos centrales</strong> se encuentran en la parte superior y controlan la economía y su moneda. Por debajo están los <strong>interbancos</strong> — los grandes participantes que realmente mueven el precio (JPMorgan, Goldman Sachs y Citibank). Después se encuentran los grandes <strong>hedge funds y las instituciones</strong>. Y en la parte inferior están los <strong>traders minoristas</strong> — es decir, tú y yo, independientemente del tamaño de la cuenta.</p>
+<div class="diagram-card reveal d2">
+<svg viewbox="0 0 680 320">
+<text style="fill:var(--text-faint); font-family:var(--mono); font-size:11px;" text-anchor="middle" x="340" y="30">Quién mueve realmente el mercado</text>
+<rect class="fade-in t1" fill="var(--accent-dim)" height="50" rx="8" stroke="var(--accent)" stroke-width="1.5" width="140" x="270" y="50"></rect>
+<text class="fade-in t1" dominant-baseline="middle" style="fill:var(--accent); font-family:var(--display); font-size:13px;" text-anchor="middle" x="340" y="75">Bancos Centrales</text>
+<rect class="fade-in t2" fill="var(--accent-dim)" height="50" rx="8" stroke="var(--accent)" stroke-width="1.5" width="220" x="230" y="110"></rect>
+<text class="fade-in t2" dominant-baseline="middle" style="fill:var(--accent); font-family:var(--display); font-size:13px;" text-anchor="middle" x="340" y="135">Interbancos</text>
+<rect class="fade-in t3" fill="var(--accent-dim)" height="50" rx="8" stroke="var(--accent)" stroke-width="1.5" width="300" x="190" y="170"></rect>
+<text class="fade-in t3" dominant-baseline="middle" style="fill:var(--accent); font-family:var(--display); font-size:13px;" text-anchor="middle" x="340" y="195">Instituciones y Hedge Funds</text>
+<rect class="fade-in t4" fill="var(--green-dim)" height="50" rx="8" stroke="var(--green)" stroke-width="1.5" width="400" x="140" y="230"></rect>
+<text class="fade-in t4" dominant-baseline="middle" style="fill:var(--green); font-family:var(--display); font-size:13px;" text-anchor="middle" x="340" y="255">Traders Minoristas — tú y yo</text>
+</svg>
+</div>
+</div>
+</section>
+ 4. MITIGATION BLOCK BAJISTA 
+<section data-index="3" data-label="MB bajista" data-theme="red">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">04 / 10</span> Mitigation Block Bajista <span class="time">02:00–03:40</span></div>
+<h2 class="block-title reveal d1">Por qué el precio sigue regresando a la misma zona</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">El precio asciende hasta un máximo. Después retrocede, forma un mínimo local y vuelve a subir, pero no consigue superar el máximo anterior. Esto se denomina <strong>Failed Swing High</strong>. El precio vuelve a retroceder y aquí está la clave: regresa casi exactamente a la misma zona cada vez. Esa zona queda definida por la <strong>vela Low-Down-Close</strong> — la vela más baja que cerró a la baja justo antes del Failed Swing High. Este proceso se repite hasta que el precio finalmente alcanza un nivel lógico de soporte.</p>
+<div class="chart-wrap reveal d2">
+<div class="chart-scroll" id="chart-bearish-mb"></div>
+<div class="scroll-nudge">← desplázate para ver el gráfico completo →</div>
+</div>
+</div>
+</section>
+ 5. MITIGATION BLOCK ALCISTA 
+<section data-index="4" data-label="MB alcista" data-theme="green">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">05 / 10</span> Mitigation Block Alcista <span class="time">03:40–04:30</span></div>
+<h2 class="block-title reveal d1">El reflejo exacto</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">El precio desciende, retrocede al alza y no consigue romper el mínimo anterior: un <strong>Failed Swing Low</strong>. El punto de referencia en este caso es la <strong>vela High-Up-Close</strong> — la vela más alta que cerró al alza justo antes del Failed Swing Low. El precio continúa regresando a esa zona hasta alcanzar un nivel lógico de resistencia.</p>
+<div class="chart-wrap reveal d2">
+<div class="chart-scroll" id="chart-bullish-mb"></div>
+<div class="scroll-nudge">← desplázate para ver el gráfico completo →</div>
+</div>
+</div>
+</section>
+ 6. POR QUÉ OCURRE 
+<section data-index="5" data-label="Traders atrapados" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">06 / 10</span> Por Qué Ocurre: Traders Atrapados <span class="time">04:30–05:20</span></div>
+<h2 class="block-title reveal d1">Necesitan una salida</h2>
+<p class="body-copy reveal d2">Imagina a participantes institucionales que entraron esperando que el precio continuara subiendo. En cambio, el precio se giró. Ahora están atrapados en una posición perdedora — <strong>atrapados</strong>, o «bajo el agua». Ese retroceso existe precisamente para que esos participantes atrapados puedan salir: cerrar la pérdida o, al menos, abandonar la posición en breakeven. Una vez que salen, el mercado continúa en su dirección real. Esta zona incluso tiene un nombre: <strong>compradores atrapados</strong> — o vendedores atrapados en la versión alcista.</p>
+<div class="callout tip reveal d2">
+<span class="callout-label">Por qué es importante</span>
+        Es la misma mecánica subyacente que vimos con la liquidez en la lección anterior: el mercado se desplaza hacia donde las posiciones necesitan resolverse, no necesariamente hacia donde la narrativa indica que debería ir.
+      </div>
+</div>
+</section>
+ 7. TEMPORALIDADES FRACTALES 
+<section data-index="6" data-label="Temporalidades" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">07 / 10</span> Temporalidades Fractales: Sesgo frente a Entrada <span class="time">05:20–06:20</span></div>
+<h2 class="block-title reveal d1">Aléjate para definir la dirección y acércate para entrar</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">Todas las temporalidades son fractales: los gráficos diarios, semanales y horarios muestran el mismo patrón de mitigación a distintas escalas. Las temporalidades superiores <strong>nunca se utilizan para entrar</strong>; se utilizan únicamente para determinar el sesgo. Para ejecutar la entrada, baja a una temporalidad inferior. Incluso puede existir un Mitigation Block semanal que contenga uno diario y este, a su vez, uno de 15 minutos. La entrada real se realiza en la temporalidad más pequeña.</p>
+<div class="diagram-card reveal d2">
+<svg viewbox="0 0 680 260">
+<rect class="fade-in t1" fill="none" height="180" rx="10" stroke="var(--accent)" stroke-width="1.5" width="560" x="60" y="40"></rect>
+<text class="fade-in t1" style="fill:var(--text-muted); font-family:var(--mono); font-size:11px;" x="80" y="60">Semanal — solo sesgo</text>
+<rect class="fade-in t2" fill="none" height="110" rx="10" stroke="var(--accent)" stroke-width="1.5" width="400" x="140" y="80"></rect>
+<text class="fade-in t2" style="fill:var(--text-muted); font-family:var(--mono); font-size:11px;" x="160" y="100">Diaria — solo sesgo</text>
+<rect class="fade-in t3" fill="var(--green-dim)" height="55" rx="10" stroke="var(--green)" stroke-width="1.5" width="240" x="220" y="120"></rect>
+<text class="fade-in t3" dominant-baseline="middle" style="fill:var(--green); font-family:var(--display); font-size:13px;" text-anchor="middle" x="340" y="150">15 minutos — tu entrada</text>
+</svg>
+</div>
+</div>
+</section>
+ 8. EJEMPLO REAL EN EL GRÁFICO 
+<section data-index="7" data-label="Gráfico real" data-theme="green">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">08 / 10</span> Ejemplo Real en el Gráfico <span class="time">06:20–08:20</span></div>
+<h2 class="block-title reveal d1">La misma zona, puesta a prueba dos veces</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">Índice del dólar estadounidense en temporalidad de 1 hora. Observa la estructura: el precio desciende, retrocede al alza y vuelve a caer sin romper el mínimo anterior; ese es nuestro Failed Swing Low. Marcamos la vela High-Up-Close inmediatamente anterior y observamos cómo el precio regresa una y otra vez a esa zona exacta. El proceso continúa hasta que el precio alcanza un nivel claro de soporte y, desde allí, la estructura cambia de forma decisiva.</p>
+<div class="chart-wrap reveal d2">
+<div class="chart-scroll" id="chart-mb-real"></div>
+<div class="scroll-nudge">← desplázate para ver el gráfico completo →</div>
+</div>
+</div>
+</section>
+ 9. GESTIÓN DE LA OPERACIÓN 
+<section data-index="8" data-label="Gestión" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">09 / 10</span> Gestión de la Operación <span class="time">08:20–09:10</span></div>
+<h2 class="block-title reveal d1">Dónde colocar el stop y el objetivo</h2>
+<p class="body-copy reveal d2">El stop se coloca justo por debajo de la vela de referencia más reciente. De forma realista, buscarás una relación riesgo-beneficio situada entre 1:1,5 y 1:3, dependiendo de la distancia que el precio deba recorrer hasta el objetivo. Si todavía tienes poca experiencia con este modelo, comienza de manera conservadora: primero 1:1, mueve el stop a breakeven y deja que el resto avance hacia 1:1,5–1:2, tomando beneficios parciales durante el recorrido.</p>
+</div>
+</section>
+ 10. RESUMEN 
+<section data-index="9" data-label="Resumen" data-theme="green">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">10 / 10</span> Resumen</div>
+<h2 class="block-title reveal d1">Una herramienta para tu arsenal</h2>
+<p class="body-copy reveal d2">El mercado funciona mediante algoritmos, no únicamente a través de la oferta y la demanda. En un Mitigation Block, el precio no consigue romper un máximo o un mínimo y continúa regresando a la misma vela de referencia hasta alcanzar una zona lógica de soporte o resistencia, porque los participantes institucionales atrapados necesitan una salida. Las temporalidades son fractales: utiliza las superiores para determinar el sesgo y las inferiores para ejecutar la entrada. Añade este concepto a tu arsenal, ya sea como modelo de entrada independiente o como confirmación adicional.</p>
+<div class="reveal d2">
+<a class="next-lesson" href="pro-lesson-03.html" style="text-decoration:none; cursor:pointer;">Siguiente lección → <strong>Lección PRO 03: The Breaker Block</strong></a>
+</div>
+</div>
+</section>
+</main>
+<footer><a href="index.html" style="color:var(--text-faint); text-decoration:none;">← Volver al programa del curso</a>  ·  Pro Lesson 2 of 3 — The Mitigation Block</footer>
+<script>
+  /* ---------- seeded random + chart generator ---------- */
+  function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+  function genSeries(seed,n,start,vol,drift){
+    drift = drift||0;
+    const rand=mulberry32(seed); let price=start; const out=[];
+    for(let i=0;i<n;i++){
+      const open=price; const change=(rand()-0.5)*vol + drift; let close=open+change;
+      const high=Math.max(open,close)+rand()*vol*0.35;
+      const low=Math.min(open,close)-rand()*vol*0.35;
+      out.push({open,high,low,close}); price=close;
+    }
+    return out;
+  }
+
+  function renderChart(elId, opts){
+    const el=document.getElementById(elId); if(!el) return;
+    let candles=genSeries(opts.seed,opts.n,opts.start,opts.vol,opts.drift);
+    if(opts.overrides){ Object.keys(opts.overrides).forEach(i=>{ candles[i]=Object.assign({},candles[i],opts.overrides[i]); }); }
+    const W=900,H=340,padL=16,padR=64,padT=44,padB=20;
+    const plotW=W-padL-padR, plotH=H-padT-padB;
+    const highs=candles.map(c=>c.high), lows=candles.map(c=>c.low);
+    let max=Math.max(...highs), min=Math.min(...lows);
+    (opts.annotations||[]).forEach(a=>{ if(a.type==='line'){ max=Math.max(max,a.y); min=Math.min(min,a.y); } });
+    const range=(max-min)||1;
+    const y=v=>padT+(1-(v-min)/range)*plotH;
+    const n=candles.length, slot=plotW/n, cw=Math.max(3,slot*0.62);
+
+    let svg=`<svg viewBox="0 0 ${W} ${H}">`;
+    for(let i=0;i<=4;i++){
+      const gy=padT+plotH*i/4;
+      svg+=`<line x1="${padL}" y1="${gy}" x2="${W-padR+44}" y2="${gy}" class="grid-line"/>`;
+      svg+=`<text x="${W-padR+8}" y="${gy+4}" class="axis-label">${(max-range*i/4).toFixed(2)}</text>`;
+    }
+    svg+=`<text x="${padL}" y="22" class="ticker-label">${opts.ticker||''}</text>`;
+
+    candles.forEach((c,i)=>{
+      const cx=padL+slot*i+slot/2, up=c.close>=c.open;
+      const color=up?'var(--green)':'var(--red)', bg=up?'var(--green-dim)':'var(--red-dim)';
+      const bodyTop=y(Math.max(c.open,c.close)), bodyBot=y(Math.min(c.open,c.close));
+      const bodyH=Math.max(1.5,bodyBot-bodyTop);
+      const delay=(i*0.012).toFixed(3);
+      svg+=`<line x1="${cx}" y1="${y(c.high)}" x2="${cx}" y2="${y(c.low)}" stroke="${color}" stroke-width="1.4" pathLength="1" class="draw" style="transition-delay:${delay}s"/>`;
+      svg+=`<rect x="${(cx-cw/2).toFixed(1)}" y="${bodyTop.toFixed(1)}" width="${cw.toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${bg}" stroke="${color}" stroke-width="1.2" rx="1" class="fade-in" style="transition-delay:${(i*0.012+0.15).toFixed(3)}s"/>`;
+    });
+
+    (opts.annotations||[]).forEach((a,ai)=>{
+      const delay=(1.2+ai*0.22).toFixed(2);
+      if(a.type==='zone'){
+        const x0=padL+slot*a.from, x1=padL+slot*(a.to+1);
+        const yTop=y(a.top), yBot=y(a.bottom);
+        svg+=`<rect x="${x0.toFixed(1)}" y="${yTop.toFixed(1)}" width="${(x1-x0).toFixed(1)}" height="${(yBot-yTop).toFixed(1)}" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="1" class="fade-in" style="transition-delay:${delay}s"/>`;
+        svg+=`<text x="${(x0+8).toFixed(1)}" y="${(yTop-8).toFixed(1)}" class="anno-label fade-in" style="transition-delay:${delay}s">${a.label}</text>`;
+      }
+      if(a.type==='line'){
+        const x0=padL+slot*a.from, x1=padL+slot*(a.to+1);
+        const yy=y(a.y);
+        const col = a.color==='red' ? 'var(--red)' : (a.color==='green' ? 'var(--green)' : 'var(--accent)');
+        svg+=`<line x1="${x0.toFixed(1)}" y1="${yy.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 4" class="fade-in" style="transition-delay:${delay}s"/>`;
+        if(a.label){
+          svg+=`<text x="${(x0+6).toFixed(1)}" y="${(yy-8).toFixed(1)}" class="anno-label fade-in" style="fill:${col}; transition-delay:${delay}s">${a.label}</text>`;
+        }
+      }
+      if(a.type==='marker'){
+        const cx=padL+slot*a.index+slot/2, cy=y(a.y);
+        const col = a.dir==='down' ? 'var(--red)' : 'var(--green)';
+        const pts = a.dir==='down' ? `${cx-6},${cy-8} ${cx+6},${cy-8} ${cx},${cy+4}` : `${cx-6},${cy+8} ${cx+6},${cy+8} ${cx},${cy-4}`;
+        svg+=`<polygon points="${pts}" fill="${col}" class="fade-in" style="transition-delay:${delay}s"/>`;
+      }
+      if(a.type==='x'){
+        const cx=padL+slot*a.index+slot/2, cy=y(a.y);
+        svg+=`<line x1="${cx-8}" y1="${cy-8}" x2="${cx+8}" y2="${cy+8}" stroke="var(--red)" stroke-width="3" class="fade-in" style="transition-delay:${delay}s"/>`;
+        svg+=`<line x1="${cx+8}" y1="${cy-8}" x2="${cx-8}" y2="${cy+8}" stroke="var(--red)" stroke-width="3" class="fade-in" style="transition-delay:${delay}s"/>`;
+        svg+=`<text x="${(cx+14).toFixed(1)}" y="${(cy+4).toFixed(1)}" class="anno-label fade-in" style="fill:var(--red); transition-delay:${delay}s">${a.label||''}</text>`;
+      }
+      if(a.type==='label'){
+        const cx=padL+slot*a.index+slot/2, cy=y(a.y);
+        const off = a.pos==='below' ? 22 : -22;
+        const ty = cy+off;
+        const w = 15 + (a.text||'').length*6.4;
+        const col = a.color==='red' ? 'var(--red)' : (a.color==='green' ? 'var(--green)' : 'var(--accent)');
+        const colDim = a.color==='red' ? 'var(--red-dim)' : (a.color==='green' ? 'var(--green-dim)' : 'var(--accent-dim)');
+        svg+=`<rect x="${(cx-w/2).toFixed(1)}" y="${(ty-11).toFixed(1)}" width="${w.toFixed(1)}" height="20" rx="10" fill="${colDim}" stroke="${col}" stroke-width="1" class="fade-in" style="transition-delay:${delay}s"/>`;
+        svg+=`<text x="${cx.toFixed(1)}" y="${(ty+1).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" class="fade-in" style="fill:${col}; font-family:var(--mono); font-size:10.5px; transition-delay:${delay}s">${a.text}</text>`;
+      }
+    });
+
+    svg+='</svg>';
+    el.innerHTML=svg;
+  }
+
+  window.addEventListener('load', () => {
+    // Bearish Mitigation Block: repeated failed swing highs, price keeps returning to the same reference zone
+    renderChart('chart-bearish-mb', { seed:500, n:28, start:100, vol:0.4, ticker:'EURUSD · 1H — Mitigation Block bajista',
+      overrides:{
+        3:{ open:98.0, close:101.0, high:101.3, low:97.8 },
+        7:{ open:100.0, close:98.5, high:100.2, low:98.3 },
+        11:{ open:99.0, close:100.5, high:100.8, low:98.8 },
+        15:{ open:99.5, close:98.6, high:99.7, low:98.4 },
+        19:{ open:99.0, close:100.2, high:100.5, low:98.9 },
+        23:{ open:99.2, close:98.5, high:99.4, low:98.3 },
+        27:{ open:98.0, close:95.0, high:98.2, low:94.8 }
+      },
+      annotations:[
+        {type:'line', from:7, to:27, y:98.3},
+        {type:'label', index:7, y:98.3, text:'vela de referencia', pos:'below'},
+        {type:'label', index:11, y:100.8, text:'máximo fallido', pos:'above', color:'red'},
+        {type:'label', index:19, y:100.5, text:'nuevo fallo', pos:'above', color:'red'},
+        {type:'label', index:26, y:95.6, text:'soporte alcanzado', pos:'above', color:'red'}
+      ]});
+
+    // Bullish Mitigation Block: mirror
+    renderChart('chart-bullish-mb', { seed:501, n:28, start:100, vol:0.4, ticker:'EURUSD · 1H — Mitigation Block alcista',
+      overrides:{
+        3:{ open:101.0, close:98.0, high:101.2, low:97.8 },
+        7:{ open:99.0, close:100.5, high:100.7, low:98.8 },
+        11:{ open:100.0, close:98.5, high:100.2, low:98.2 },
+        15:{ open:99.5, close:100.6, high:100.8, low:99.3 },
+        19:{ open:100.0, close:98.8, high:100.3, low:98.6 },
+        23:{ open:99.5, close:100.7, high:100.9, low:99.3 },
+        27:{ open:101.0, close:104.0, high:104.2, low:100.8 }
+      },
+      annotations:[
+        {type:'line', from:7, to:27, y:100.7, color:'green'},
+        {type:'label', index:7, y:100.7, text:'vela de referencia', pos:'above', color:'green'},
+        {type:'label', index:11, y:98.2, text:'mínimo fallido', pos:'below', color:'green'},
+        {type:'label', index:19, y:98.6, text:'nuevo fallo', pos:'below', color:'green'},
+        {type:'label', index:27, y:104.2, text:'resistencia superada', pos:'above', color:'green'}
+      ]});
+
+    // Real chart example: US Dollar Index style, repeated touches then breakout
+    renderChart('chart-mb-real', { seed:502, n:30, start:100, vol:0.4, ticker:'DXY · 1H',
+      overrides:{
+        3:{ open:101.0, close:98.2, high:101.2, low:98.0 },
+        7:{ open:99.0, close:100.3, high:100.5, low:98.9 },
+        11:{ open:99.8, close:98.6, high:100.0, low:98.4 },
+        15:{ open:99.3, close:100.4, high:100.6, low:99.1 },
+        19:{ open:99.8, close:98.7, high:100.1, low:98.5 },
+        23:{ open:99.3, close:100.5, high:100.7, low:99.1 },
+        27:{ open:101.0, close:103.5, high:103.8, low:100.8 }
+      },
+      annotations:[
+        {type:'line', from:7, to:27, y:100.5, color:'green'},
+        {type:'label', index:11, y:98.4, text:'mínimo fallido', pos:'below', color:'green'},
+        {type:'label', index:19, y:98.5, text:'nuevo mínimo fallido', pos:'below', color:'green'},
+        {type:'label', index:27, y:103.8, text:'cambio de estructura', pos:'above', color:'green'}
+      ]});
+  });
+
+  /* ---------- ambient drifting candles ---------- */
+  (function(){
+    const wrap=document.getElementById('ambient');
+    const rand=mulberry32(42);
+    for(let i=0;i<14;i++){
+      const s=document.createElement('span');
+      const up = rand() > 0.5;
+      s.className = 'c ' + (up?'up':'down');
+      s.style.background = up ? 'var(--green)' : 'var(--red)';
+      s.style.left = (rand()*100)+'vw';
+      s.style.height = (40+rand()*120)+'px';
+      s.style.animationDuration = (28+rand()*30)+'s';
+      s.style.animationDelay = (-rand()*40)+'s';
+      wrap.appendChild(s);
+    }
+  })();
+
+  /* ---------- progress rail + reveal + theme glow ---------- */
+  const sections = Array.from(document.querySelectorAll('main section[data-index]'));
+  const rail = document.getElementById('rail');
+  const railFill = document.getElementById('railFill');
+  const glows = { blue:document.getElementById('glow-blue'), green:document.getElementById('glow-green'), red:document.getElementById('glow-red') };
+
+  sections.forEach(sec => {
+    const btn = document.createElement('button');
+    btn.className = 'rail-dot'; btn.dataset.index = sec.dataset.index;
+    btn.innerHTML = '<span class="dot"></span><span class="label">' + sec.dataset.label + '</span>';
+    btn.addEventListener('click', () => sec.scrollIntoView({behavior:'smooth'}));
+    rail.appendChild(btn);
+  });
+  const dots = Array.from(document.querySelectorAll('.rail-dot'));
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){
+        entry.target.classList.add('in-view');
+        const idx = entry.target.dataset.index;
+        dots.forEach(d => d.classList.toggle('active', d.dataset.index === idx));
+        railFill.style.height = ((Number(idx)+1) / sections.length * 100) + '%';
+        const theme = entry.target.dataset.theme || 'blue';
+        Object.keys(glows).forEach(k => glows[k].classList.toggle('active', k===theme));
+      }
+    });
+  }, { threshold: 0.45 });
+  sections.forEach(sec => io.observe(sec));
+
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.draw-hero, .draw-hero-rect').forEach(el => {
+      el.style.strokeDasharray = '1'; el.style.strokeDashoffset = '1';
+      requestAnimationFrame(() => { el.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1)'; el.style.strokeDashoffset = '0'; });
+    });
+  });
+</script>
+</body>
+</html>

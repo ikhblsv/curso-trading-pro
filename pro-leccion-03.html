@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>The Breaker Block — Lección PRO 03</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<style>
+  :root{
+    --bg:#0D1117;
+    --surface:#141A22;
+    --surface-2:#1B232D;
+    --border:#26313E;
+    --text:#EDF2F6;
+    --text-muted:#8B96A6;
+    --text-faint:#5C6675;
+    --accent:#4C9FE8;
+    --accent-dim:rgba(76,159,232,0.14);
+    --green:#2FBE72;
+    --green-dim:rgba(47,190,114,0.14);
+    --red:#F0555B;
+    --red-dim:rgba(240,85,91,0.14);
+    --amber:#E0A030;
+    --amber-dim:rgba(224,160,48,0.14);
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Inter', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{ background:var(--bg); color:var(--text); font-family:var(--body); line-height:1.6; -webkit-font-smoothing:antialiased; }
+
+  body::before{
+    content:""; position:fixed; inset:0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 64px 64px; opacity:0.06; pointer-events:none; z-index:0;
+  }
+
+  /* ---------- ambient theme glow layers ---------- */
+  .glow{ position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0; transition:opacity 1.1s ease; }
+  #glow-blue{ background:radial-gradient(circle at 75% 20%, rgba(76,159,232,0.10), transparent 55%); }
+  #glow-green{ background:radial-gradient(circle at 75% 20%, rgba(47,190,114,0.10), transparent 55%); }
+  #glow-red{ background:radial-gradient(circle at 75% 20%, rgba(240,85,91,0.10), transparent 55%); }
+  .glow.active{ opacity:1; }
+
+  /* ---------- ambient drifting candles ---------- */
+  .ambient{ position:fixed; inset:0; overflow:hidden; z-index:0; pointer-events:none; }
+  .ambient span{ position:absolute; bottom:-200px; width:28px; border-radius:3px; opacity:0.05; animation:drift linear infinite; }
+  @keyframes drift{ 0%{ transform:translateY(0); } 100%{ transform:translateY(-140vh); } }
+
+  ::selection{ background:var(--accent-dim); color:var(--accent); }
+  a{ color:var(--accent); }
+
+  .eyebrow{ font-family:var(--mono); font-size:12px; letter-spacing:0.12em; text-transform:uppercase; color:var(--accent); display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  .eyebrow .num{ color:var(--text-faint); }
+  .eyebrow .time{ color:var(--text-faint); margin-left:auto; }
+
+  h1,h2,h3{ font-family:var(--display); font-weight:600; letter-spacing:-0.01em; }
+
+  /* ---------- progress rail ---------- */
+  .rail{ position:fixed; left:28px; top:50%; transform:translateY(-50%); z-index:50; display:flex; flex-direction:column; gap:12px; align-items:flex-start; }
+  .rail-line{ position:absolute; left:5px; top:6px; bottom:6px; width:1px; background:var(--border); z-index:-1; }
+  .rail-fill{ position:absolute; left:5px; top:6px; width:1px; background:var(--accent); height:0%; transition:height .4s ease; z-index:-1; }
+  .rail-dot{ display:flex; align-items:center; gap:10px; background:none; border:none; cursor:pointer; padding:0; color:var(--text-faint); font-family:var(--mono); font-size:11px; opacity:0.55; transition:opacity .3s ease, color .3s ease; }
+  .rail-dot .dot{ width:11px; height:11px; border-radius:50%; border:1.5px solid var(--text-faint); background:var(--bg); flex-shrink:0; transition:all .3s ease; }
+  .rail-dot .label{ max-width:0; overflow:hidden; white-space:nowrap; transition:max-width .3s ease; }
+  .rail-dot:hover .label, .rail-dot.active .label{ max-width:160px; }
+  .rail-dot.active{ opacity:1; color:var(--text); }
+  .rail-dot.active .dot{ border-color:var(--accent); background:var(--accent); box-shadow:0 0 0 4px var(--accent-dim); }
+  @media (max-width:900px){ .rail{ display:none; } }
+
+  main{ position:relative; z-index:1; }
+  section{ min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding:110px clamp(24px,8vw,140px); border-bottom:1px solid var(--border); position:relative; }
+  .section-inner{ max-width:1140px; margin:0 auto; width:100%; position:relative; }
+  .grid-2{ display:grid; grid-template-columns:1.05fr 0.95fr; gap:64px; align-items:center; }
+  @media (max-width:900px){ .grid-2{ grid-template-columns:1fr; gap:40px; } }
+
+  .body-copy{ font-size:17px; color:var(--text-muted); max-width:64ch; }
+  .body-copy + .body-copy{ margin-top:16px; }
+  .body-copy strong{ color:var(--text); font-weight:600; }
+
+  .block-title{ font-size:clamp(26px,3.2vw,38px); margin-bottom:22px; color:var(--text); }
+
+  /* callouts */
+  .callout{ border-left:3px solid var(--accent); background:var(--surface); padding:14px 18px; border-radius:0 10px 10px 0; font-size:14.5px; color:var(--text-muted); margin-top:18px; max-width:64ch; }
+  .callout .callout-label{ font-family:var(--mono); font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); display:block; margin-bottom:6px; }
+  .callout.warn{ border-left-color:var(--amber); }
+  .callout.warn .callout-label{ color:var(--amber); }
+  .callout.tip{ border-left-color:var(--green); }
+  .callout.tip .callout-label{ color:var(--green); }
+
+  .diagram-card, .chart-wrap{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:26px; position:relative; overflow:visible; }
+  .diagram-card svg{ width:100%; height:auto; display:block; }
+  .chart-scroll{ overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; border-radius:8px; }
+  .chart-scroll svg{ display:block; height:auto; width:900px; }
+  @media (min-width:820px){ .chart-scroll svg{ width:100%; } }
+  .chart-scroll::-webkit-scrollbar{ height:6px; }
+  .chart-scroll::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px; }
+  .scroll-nudge{ display:none; font-family:var(--mono); font-size:10px; color:var(--text-faint); margin-top:8px; letter-spacing:.06em; text-transform:uppercase; }
+  @media (max-width:819px){ .scroll-nudge{ display:block; } }
+
+  /* reveal on scroll — gated behind confirmed JS support, so content is visible by default without it */
+  html.js-ready .reveal{ opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s ease; }
+  html.js-ready section.in-view .reveal{ opacity:1; transform:translateY(0); }
+  html.js-ready section.in-view .reveal.d1{ transition-delay:.08s; }
+  html.js-ready section.in-view .reveal.d2{ transition-delay:.18s; }
+
+  html.js-ready .draw{ stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset 1.1s cubic-bezier(.4,0,.2,1); }
+  html.js-ready section.in-view .draw{ stroke-dashoffset:0; }
+  html.js-ready .fade-in{ opacity:0; transition:opacity .6s ease; }
+  html.js-ready section.in-view .fade-in{ opacity:1; }
+  html.js-ready .fade-in.t1{ transition-delay:.5s; } html.js-ready .fade-in.t2{ transition-delay:.7s; } html.js-ready .fade-in.t3{ transition-delay:.9s; }
+  html.js-ready .fade-in.t4{ transition-delay:1.1s; } html.js-ready .fade-in.t5{ transition-delay:1.3s; } html.js-ready .fade-in.t6{ transition-delay:1.5s; }
+  html.js-ready .grow{ transform-origin:bottom; transform:scaleY(0); transition:transform .8s cubic-bezier(.4,0,.2,1); }
+  html.js-ready section.in-view .grow{ transform:scaleY(1); }
+
+  .chip-bg-blue{ fill:var(--accent-dim); stroke:var(--accent); stroke-width:1; }
+  .chip-text-blue{ fill:var(--accent); font-family:var(--mono); font-size:11px; }
+  .grid-line{ stroke:var(--border); stroke-width:1; stroke-dasharray:3 4; }
+  .axis-label{ font-family:var(--mono); font-size:9px; fill:var(--text-faint); }
+  .ticker-label{ font-family:var(--mono); font-size:11px; fill:var(--text-muted); letter-spacing:.05em; }
+  .anno-label{ font-family:var(--mono); font-size:10px; fill:var(--accent); }
+
+  /* pop-in floating badges — same progressive-enhancement gating */
+  .badge{ position:absolute; background:var(--surface-2); border:1px solid var(--border); border-radius:20px; padding:7px 14px; font-family:var(--mono); font-size:11.5px; color:var(--text); pointer-events:none; z-index:6; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  html.js-ready .badge{ opacity:0; transform:scale(.6) rotate(-6deg); transition:opacity .55s cubic-bezier(.34,1.56,.64,1), transform .55s cubic-bezier(.34,1.56,.64,1); }
+  html.js-ready section.in-view .badge{ opacity:1; transform:scale(1) rotate(-2deg); }
+  .badge.dot-green::before{ content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--green); margin-right:7px; }
+  .badge.dot-red::before{ content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--red); margin-right:7px; }
+  .badge.dot-blue::before{ content:''; display:inline-block; width:6px; height:6px; border-radius:50%; background:var(--accent); margin-right:7px; }
+  @media (max-width:600px){
+    .badge{ font-size:10px; padding:6px 10px; white-space:normal; max-width:58%; line-height:1.35; box-shadow:0 6px 16px rgba(0,0,0,.35); }
+  }
+
+  /* ---------- hero ---------- */
+  .hero{ min-height:100vh; display:flex; align-items:center; justify-content:center; padding:60px clamp(24px,8vw,140px); text-align:center; border-bottom:1px solid var(--border); position:relative; }
+  .hero-eyebrow{ font-family:var(--mono); font-size:13px; letter-spacing:0.14em; text-transform:uppercase; color:var(--text-faint); margin-bottom:28px; }
+  .hero h1{ font-size:clamp(38px,6.4vw,74px); line-height:1.05; max-width:16ch; margin:0 auto 28px; }
+  .hero h1 .hl{ color:var(--accent); }
+  .hero p{ color:var(--text-muted); font-size:18px; max-width:52ch; margin:0 auto 36px; }
+  .hero-candle{ width:120px; height:180px; margin:0 auto 40px; }
+  .objectives{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; max-width:620px; margin:0 auto 44px; }
+  .objectives span{ font-family:var(--mono); font-size:11.5px; color:var(--text-muted); background:var(--surface); border:1px solid var(--border); padding:7px 14px; border-radius:20px; }
+  .scroll-hint{ font-family:var(--mono); font-size:11px; color:var(--text-faint); display:flex; flex-direction:column; align-items:center; gap:10px; letter-spacing:0.1em; text-transform:uppercase; }
+  .scroll-hint .line{ width:1px; height:36px; background:linear-gradient(var(--text-faint), transparent); animation:pulse 2s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ opacity:.3; } 50%{ opacity:1; } }
+
+  .rule-card{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:22px 24px; display:flex; gap:16px; align-items:flex-start; }
+  .rule-card + .rule-card{ margin-top:14px; }
+  .rule-num{ font-family:var(--mono); font-size:13px; color:var(--accent); background:var(--accent-dim); border:1px solid var(--accent); width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .rule-card h4{ font-family:var(--display); font-size:16px; margin-bottom:6px; }
+  .rule-card p{ color:var(--text-muted); font-size:14.5px; }
+
+  .recap-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:8px; }
+  @media (max-width:700px){ .recap-grid{ grid-template-columns:1fr; } }
+  .recap-card{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .recap-card .tag{ font-family:var(--mono); font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.08em; }
+  .recap-card h4{ font-family:var(--display); font-size:16px; margin:8px 0 6px; }
+  .recap-card p{ color:var(--text-muted); font-size:13.5px; }
+
+  .next-lesson{ margin-top:36px; display:inline-flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); padding:14px 20px; border-radius:12px; font-family:var(--mono); font-size:12.5px; color:var(--text-muted); }
+  .next-lesson strong{ color:var(--text); font-family:var(--display); font-size:14px; }
+
+  .twin-charts{ display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:700px){ .twin-charts{ grid-template-columns:1fr; } }
+  .twin-charts .chart-wrap h5{ font-family:var(--mono); font-size:11px; color:var(--text-faint); text-transform:uppercase; letter-spacing:.06em; margin-bottom:10px; }
+
+  footer{ padding:60px clamp(24px,8vw,140px) 80px; text-align:center; color:var(--text-faint); font-family:var(--mono); font-size:12px; }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js-ready');</script>
+<div class="glow" id="glow-blue"></div>
+<div class="glow" id="glow-green"></div>
+<div class="glow" id="glow-red"></div>
+<div class="ambient" id="ambient"></div>
+<nav class="rail" id="rail">
+<div class="rail-line"></div>
+<div class="rail-fill" id="railFill"></div>
+</nav>
+<main>
+<!-- HERO -->
+<section class="hero" id="hero-section">
+<div>
+<div class="hero-eyebrow">Nivel PRO — Lección 03</div>
+<svg class="hero-candle" id="heroCandle" style="width:220px; height:auto;" viewbox="0 0 240 140">
+<polyline class="draw-hero" fill="none" pathlength="1" points="10,100 50,60 90,90 130,40 170,85 210,25" stroke="var(--text-faint)" stroke-width="3"></polyline>
+<circle cx="90" cy="90" fill="var(--red)" r="4"></circle>
+<circle cx="170" cy="85" fill="var(--accent)" r="4"></circle>
+<circle cx="210" cy="25" fill="var(--green)" r="5"></circle>
+</svg>
+<h1>La pesadilla del <span class="hl">trader de SMC.</span></h1>
+<p>Una versión completa y fácil de leer de esta lección: la mecánica que existe detrás de casi todas las reversiones reales y por qué operar únicamente con Order Blocks hace que muchos traders terminen perdiendo por stop.</p>
+<div class="objectives">
+<span>✓ Comprende la trampa del Order Block</span>
+<span>✓ Identifica Breaker Blocks bajistas y alcistas</span>
+<span>✓ Analiza ejemplos reales en el gráfico</span>
+<span>✓ Gestiona la operación</span>
+</div>
+<div class="scroll-hint"><div class="line"></div>Desplázate</div>
+</div>
+</section>
+ 1. INTRODUCCIÓN 
+<section data-index="0" data-label="Introducción" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">01 / 10</span> Introducción <span class="time">00:00–00:30</span></div>
+<h2 class="block-title reveal d1">El error que se repite constantemente</h2>
+<p class="body-copy reveal d2">En la lección anterior aprendiste el Mitigation Block, un excelente modelo de entrada. Pero existe un problema: la mayoría de los traders que operan con Smart Money Concepts siguen perdiendo por el mismo error. Ven una ruptura de estructura, esperan un retroceso hacia un Order Block y el stop termina ejecutándose. Una y otra vez. ¿Te resulta familiar?</p>
+<p class="body-copy reveal d2">Esto ocurre porque no comprenden el <strong>Breaker Block</strong> — la mecánica que existe detrás de casi todas las reversiones reales. Hoy aprenderás qué es, cómo encontrarlo y por qué operar sin comprenderlo equivale a operar a ciegas.</p>
+</div>
+</section>
+ 2. LA TRAMPA DEL ORDER BLOCK 
+<section data-index="1" data-label="OB Trap" data-theme="red">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">02 / 10</span> La Trampa del Order Block <span class="time">00:30–01:30</span></div>
+<h2 class="block-title reveal d1">Por qué esto es una pesadilla para los traders de SMC</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">Así lo interpreta la mayoría: el precio rompe la estructura por encima de un máximo clave, retrocede, vuelve a probar ese nivel y forma lo que denominan un <strong>Order Block</strong>. Entran en largo esperando que el precio supere el máximo y continúe subiendo. Parece perfecto. Sin embargo, esto es lo que sucede realmente: el precio asciende y después ocurre un <strong>cambio de estructura del mercado</strong> . El precio gira y rompe por debajo del mínimo reciente. La zona que antes actuaba como soporte se convierte ahora en resistencia. El precio vuelve a subir hacia ella una vez más y después continúa cayendo. Esa es la trampa.</p>
+<div class="chart-wrap reveal d2">
+<div class="chart-scroll" id="chart-obtrap"></div>
+<div class="scroll-nudge">← desplázate para ver el gráfico completo →</div>
+</div>
+</div>
+</section>
+ 3. QUÉ ES UN BREAKER BLOCK 
+<section data-index="2" data-label="Definition" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">03 / 10</span> ¿Qué Es un Breaker Block? <span class="time">01:30–02:10</span></div>
+<h2 class="block-title reveal d1">Una vela concreta, no un Order Block fallido</h2>
+<p class="body-copy reveal d2">Es una vela concreta responsable de un <strong>cambio de estructura del mercado</strong>, o <strong>MS</strong>. Regla importante: no existe un Breaker Block sin un cambio de estructura del mercado; ambos conceptos siempre aparecen juntos. Además, un Breaker Block <strong>no es</strong> lo mismo que un Order Block fallido. Se trata de un concepto completamente diferente, por lo que no debes confundirlos.</p>
+</div>
+</section>
+ 4. BREAKER BLOCK BAJISTA 
+<section data-index="3" data-label="Breaker bajista" data-theme="red">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">04 / 10</span> Breaker Block Bajista <span class="time">02:10–03:00</span></div>
+<h2 class="block-title reveal d1">Máximo, mínimo, máximo superior y mínimo inferior</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">En su forma más sencilla, el precio forma un máximo, un mínimo, después un máximo superior y finalmente un mínimo inferior. El <strong>Breaker Block bajista</strong> es la vela más baja con cierre bajista situada en el último swing low, justo antes de que se rompa ese máximo. Después de que el precio forme un nuevo mínimo inferior, esa zona se convierte en resistencia; allí buscarías una entrada en corto.</p>
+<div class="chart-wrap reveal d2">
+<div class="chart-scroll" id="chart-bearish-breaker"></div>
+<div class="scroll-nudge">← desplázate para ver el gráfico completo →</div>
+</div>
+</div>
+</section>
+ 5. BREAKER BLOCK ALCISTA 
+<section data-index="4" data-label="Breaker alcista" data-theme="green">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">05 / 10</span> Breaker Block Alcista <span class="time">03:00–03:40</span></div>
+<h2 class="block-title reveal d1">Mínimo, máximo, mínimo inferior y máximo superior</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">La versión alcista funciona de forma inversa. El <strong>Breaker Block alcista</strong> es la vela más alta con cierre alcista situada en el último swing high, justo antes de que se rompa ese mínimo. Después de que el precio forme un nuevo máximo superior, retrocede hacia esa misma zona, que antes era resistencia y ahora actúa como soporte. Esa es tu entrada en largo. El stop se coloca justo por debajo del Breaker Block, buscando una relación de 1:2 y, en ocasiones, de 1:3.</p>
+<div class="chart-wrap reveal d2">
+<div class="chart-scroll" id="chart-bullish-breaker"></div>
+<div class="scroll-nudge">← desplázate para ver el gráfico completo →</div>
+</div>
+</div>
+</section>
+ 6. POR QUÉ FUNCIONA 
+<section data-index="5" data-label="Trapped Longs" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">06 / 10</span> Por Qué Funciona: Compradores Atrapados <span class="time">03:40–04:30</span></div>
+<h2 class="block-title reveal d1">Dónde quedan atrapados los traders que utilizan Order Blocks convencionales</h2>
+<p class="body-copy reveal d2">El precio forma un mínimo y muchos compradores entran esperando un movimiento alcista. El precio efectivamente sube, rompe un nuevo máximo y todo parece correcto. Después gira y rompe un nuevo mínimo. Todos los que entraron esperando una continuación normal desde el Order Block, con el objetivo situado arriba, nunca llegan a alcanzarlo. En su lugar, el precio cae directamente a través de sus stops. Esa es exactamente la trampa de SMC mencionada al comienzo de la lección y la razón por la que aprender a identificar el Breaker Block es tan importante.</p>
+</div>
+</section>
+ 7. EJEMPLO REAL ALCISTA 
+<section data-index="6" data-label="Real: Bullish" data-theme="green">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">07 / 10</span> Ejemplo Real en el Gráfico: Alcista <span class="time">04:30–06:00</span></div>
+<h2 class="block-title reveal d1">La estructura cambia y después confirma</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">El precio forma un mínimo, después un máximo, luego un mínimo inferior y finalmente un máximo superior. La estructura cambia. Si regresamos a ese mínimo inferior, la vela más alta formada justo antes constituye nuestra zona de Breaker Block. El precio retrocede hacia ella y después sube con fuerza. Para la entrada, el stop se coloca justo por debajo de la mecha de la vela del Breaker Block, buscando una relación de 1:2.</p>
+<div class="chart-wrap reveal d2">
+<div class="chart-scroll" id="chart-real-bullish"></div>
+<div class="scroll-nudge">← desplázate para ver el gráfico completo →</div>
+</div>
+</div>
+</section>
+ 8. EJEMPLO REAL BAJISTA 
+<section data-index="7" data-label="Real: Bearish" data-theme="red">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">08 / 10</span> Ejemplo Real en el Gráfico: Bajista <span class="time">06:00–07:15</span></div>
+<h2 class="block-title reveal d1">El antiguo soporte se convierte en resistencia</h2>
+<p class="body-copy reveal d2" style="margin-bottom:28px;">El precio alcanza un máximo local, cae hasta un mínimo, forma un máximo superior y después un mínimo inferior. Esa antigua zona de soporte se convierte en resistencia. El precio regresa a ella una vez más y posteriormente continúa descendiendo.</p>
+<div class="chart-wrap reveal d2">
+<div class="chart-scroll" id="chart-real-bearish"></div>
+<div class="scroll-nudge">← desplázate para ver el gráfico completo →</div>
+</div>
+</div>
+</section>
+ 9. GESTIÓN DE LA OPERACIÓN 
+<section data-index="8" data-label="Gestión" data-theme="blue">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">09 / 10</span> Gestión de la Operación <span class="time">07:15–08:00</span></div>
+<h2 class="block-title reveal d1">Primero el cuerpo; la mecha como alternativa</h2>
+<p class="body-copy reveal d2">Marca el Breaker Block utilizando primero el <strong>cuerpo</strong> de la vela. Si se trata de una vela pequeña, amplía la zona hasta la mecha cuando necesites una delimitación más limpia. El stop se coloca ligeramente más allá de la mecha. Mantén una gestión conservadora: busca 1:2, toma en ocasiones un beneficio parcial en 1:1,5 y deja que el resto avance hasta 1:2. Ajusta la operación según tu tolerancia al riesgo y el tamaño de tu cuenta.</p>
+</div>
+</section>
+ 10. RESUMEN 
+<section data-index="9" data-label="Resumen" data-theme="green">
+<div class="section-inner">
+<div class="eyebrow reveal"><span class="num">10 / 10</span> Resumen</div>
+<h2 class="block-title reveal d1">Has completado el nivel PRO.</h2>
+<p class="body-copy reveal d2" style="margin-bottom:24px;">Un Breaker Block es la vela responsable de un cambio de estructura del mercado. En la versión bajista, es la vela más baja con cierre bajista situada en el último swing low antes de que se rompa un máximo. En la versión alcista, es la vela más alta con cierre alcista situada en el último swing high antes de que se rompa un mínimo. Esta es precisamente la mecánica que atrapa a los traders de SMC que dependen únicamente de los Order Blocks, porque el precio suele girar justo donde esperan una continuación.</p>
+<div class="recap-grid reveal d2">
+<div class="recap-card"><div class="tag">Lección 1</div><h4 style="color:var(--accent)">Liquidez</h4><p>Dónde buscan los stops los grandes participantes y cómo operar junto a ellos.</p></div>
+<div class="recap-card"><div class="tag">Lección 2</div><h4 style="color:var(--accent)">Mitigation Block</h4><p>Por qué el precio regresa hacia los traders institucionales atrapados.</p></div>
+<div class="recap-card"><div class="tag">Lección 3</div><h4 style="color:var(--accent)">Breaker Block</h4><p>La mecánica detrás de casi todas las reversiones reales.</p></div>
+</div>
+<p class="body-copy reveal d2" style="margin-top:24px;">Dedica tiempo real a practicar su identificación antes de arriesgar dinero. Esa es la forma más rápida de dominar verdaderamente el concepto. Con esto finaliza el curso completo, desde los fundamentos hasta el nivel PRO.</p>
+</div>
+</section>
+</main>
+<footer><a href="index.html" style="color:var(--text-faint); text-decoration:none;">← Volver al programa del curso</a>  ·  Lección PRO 3 de 3 — The Breaker Block</footer>
+<script>
+  /* ---------- seeded random + chart generator ---------- */
+  function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+  function genSeries(seed,n,start,vol,drift){
+    drift = drift||0;
+    const rand=mulberry32(seed); let price=start; const out=[];
+    for(let i=0;i<n;i++){
+      const open=price; const change=(rand()-0.5)*vol + drift; let close=open+change;
+      const high=Math.max(open,close)+rand()*vol*0.35;
+      const low=Math.min(open,close)-rand()*vol*0.35;
+      out.push({open,high,low,close}); price=close;
+    }
+    return out;
+  }
+
+  function renderChart(elId, opts){
+    const el=document.getElementById(elId); if(!el) return;
+    let candles=genSeries(opts.seed,opts.n,opts.start,opts.vol,opts.drift);
+    if(opts.overrides){ Object.keys(opts.overrides).forEach(i=>{ candles[i]=Object.assign({},candles[i],opts.overrides[i]); }); }
+    const W=900,H=340,padL=16,padR=64,padT=44,padB=20;
+    const plotW=W-padL-padR, plotH=H-padT-padB;
+    const highs=candles.map(c=>c.high), lows=candles.map(c=>c.low);
+    let max=Math.max(...highs), min=Math.min(...lows);
+    (opts.annotations||[]).forEach(a=>{ if(a.type==='line'){ max=Math.max(max,a.y); min=Math.min(min,a.y); } });
+    const range=(max-min)||1;
+    const y=v=>padT+(1-(v-min)/range)*plotH;
+    const n=candles.length, slot=plotW/n, cw=Math.max(3,slot*0.62);
+
+    let svg=`<svg viewBox="0 0 ${W} ${H}">`;
+    for(let i=0;i<=4;i++){
+      const gy=padT+plotH*i/4;
+      svg+=`<line x1="${padL}" y1="${gy}" x2="${W-padR+44}" y2="${gy}" class="grid-line"/>`;
+      svg+=`<text x="${W-padR+8}" y="${gy+4}" class="axis-label">${(max-range*i/4).toFixed(2)}</text>`;
+    }
+    svg+=`<text x="${padL}" y="22" class="ticker-label">${opts.ticker||''}</text>`;
+
+    candles.forEach((c,i)=>{
+      const cx=padL+slot*i+slot/2, up=c.close>=c.open;
+      const color=up?'var(--green)':'var(--red)', bg=up?'var(--green-dim)':'var(--red-dim)';
+      const bodyTop=y(Math.max(c.open,c.close)), bodyBot=y(Math.min(c.open,c.close));
+      const bodyH=Math.max(1.5,bodyBot-bodyTop);
+      const delay=(i*0.012).toFixed(3);
+      svg+=`<line x1="${cx}" y1="${y(c.high)}" x2="${cx}" y2="${y(c.low)}" stroke="${color}" stroke-width="1.4" pathLength="1" class="draw" style="transition-delay:${delay}s"/>`;
+      svg+=`<rect x="${(cx-cw/2).toFixed(1)}" y="${bodyTop.toFixed(1)}" width="${cw.toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${bg}" stroke="${color}" stroke-width="1.2" rx="1" class="fade-in" style="transition-delay:${(i*0.012+0.15).toFixed(3)}s"/>`;
+    });
+
+    (opts.annotations||[]).forEach((a,ai)=>{
+      const delay=(1.2+ai*0.22).toFixed(2);
+      if(a.type==='zone'){
+        const x0=padL+slot*a.from, x1=padL+slot*(a.to+1);
+        const yTop=y(a.top), yBot=y(a.bottom);
+        svg+=`<rect x="${x0.toFixed(1)}" y="${yTop.toFixed(1)}" width="${(x1-x0).toFixed(1)}" height="${(yBot-yTop).toFixed(1)}" fill="var(--accent-dim)" stroke="var(--accent)" stroke-width="1" class="fade-in" style="transition-delay:${delay}s"/>`;
+        const zw = 16 + (a.label||'').length*6.3;
+        const zly = yTop-30;
+        svg+=`<rect x="${x0.toFixed(1)}" y="${zly.toFixed(1)}" width="${zw.toFixed(1)}" height="20" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1" class="fade-in" style="transition-delay:${delay}s"/>`;
+        svg+=`<text x="${(x0+zw/2).toFixed(1)}" y="${(zly+10).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" class="fade-in" style="fill:var(--accent); font-family:var(--mono); font-size:10.5px; transition-delay:${delay}s">${a.label}</text>`;
+      }
+      if(a.type==='line'){
+        const x0=padL+slot*a.from, x1=padL+slot*(a.to+1);
+        const yy=y(a.y);
+        const col = a.color==='red' ? 'var(--red)' : (a.color==='green' ? 'var(--green)' : 'var(--accent)');
+        svg+=`<line x1="${x0.toFixed(1)}" y1="${yy.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="${col}" stroke-width="1.6" stroke-dasharray="5 4" class="fade-in" style="transition-delay:${delay}s"/>`;
+        if(a.label){
+          svg+=`<text x="${(x0+6).toFixed(1)}" y="${(yy-8).toFixed(1)}" class="anno-label fade-in" style="fill:${col}; transition-delay:${delay}s">${a.label}</text>`;
+        }
+      }
+      if(a.type==='marker'){
+        const cx=padL+slot*a.index+slot/2, cy=y(a.y);
+        const col = a.dir==='down' ? 'var(--red)' : 'var(--green)';
+        const pts = a.dir==='down' ? `${cx-6},${cy-8} ${cx+6},${cy-8} ${cx},${cy+4}` : `${cx-6},${cy+8} ${cx+6},${cy+8} ${cx},${cy-4}`;
+        svg+=`<polygon points="${pts}" fill="${col}" class="fade-in" style="transition-delay:${delay}s"/>`;
+      }
+      if(a.type==='x'){
+        const cx=padL+slot*a.index+slot/2, cy=y(a.y);
+        svg+=`<line x1="${cx-8}" y1="${cy-8}" x2="${cx+8}" y2="${cy+8}" stroke="var(--red)" stroke-width="3" class="fade-in" style="transition-delay:${delay}s"/>`;
+        svg+=`<line x1="${cx+8}" y1="${cy-8}" x2="${cx-8}" y2="${cy+8}" stroke="var(--red)" stroke-width="3" class="fade-in" style="transition-delay:${delay}s"/>`;
+        const xTextX = Math.min(W-padR-8, Math.max(padL+8, cx+14));
+        const xTextY = Math.max(padT+12, Math.min(H-padB-8, cy+4));
+        svg+=`<text x="${xTextX.toFixed(1)}" y="${xTextY.toFixed(1)}" text-anchor="${xTextX > W-padR-90 ? 'end' : 'start'}" class="anno-label fade-in" style="fill:var(--red); transition-delay:${delay}s">${a.label||''}</text>`;
+      }
+      if(a.type==='label'){
+        const cx=padL+slot*a.index+slot/2, cy=y(a.y);
+        const off = a.pos==='below' ? 22 : -22;
+        let ty = cy+off;
+        const w = 15 + (a.text||'').length*6.4;
+        const col = a.color==='red' ? 'var(--red)' : (a.color==='green' ? 'var(--green)' : 'var(--accent)');
+        const colDim = a.color==='red' ? 'var(--red-dim)' : (a.color==='green' ? 'var(--green-dim)' : 'var(--accent-dim)');
+        const safeCx = Math.max(padL+w/2+4, Math.min(W-padR-w/2-4, cx));
+        ty = Math.max(padT+14, Math.min(H-padB-12, ty));
+        svg+=`<rect x="${(safeCx-w/2).toFixed(1)}" y="${(ty-11).toFixed(1)}" width="${w.toFixed(1)}" height="20" rx="10" fill="${colDim}" stroke="${col}" stroke-width="1" class="fade-in" style="transition-delay:${delay}s"/>`;
+        svg+=`<text x="${safeCx.toFixed(1)}" y="${(ty+1).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" class="fade-in" style="fill:${col}; font-family:var(--mono); font-size:10.5px; transition-delay:${delay}s">${a.text}</text>`;
+      }
+    });
+
+    svg+='</svg>';
+    el.innerHTML=svg;
+  }
+
+  window.addEventListener('load', () => {
+    // The order block trap
+    renderChart('chart-obtrap', { seed:600, n:26, start:100, vol:0.4, ticker:'EURUSD · 1H — trampa del Order Block',
+      overrides:{
+        3:{ open:98.0, close:100.5, high:100.8, low:97.8 },
+        7:{ open:100.0, close:98.8, high:100.2, low:98.6 },
+        11:{ open:99.0, close:102.0, high:102.3, low:98.8 },
+        15:{ open:101.0, close:97.0, high:101.2, low:96.8 },
+        19:{ open:97.5, close:99.5, high:99.8, low:97.3 },
+        23:{ open:99.0, close:94.0, high:99.2, low:93.8 }
+      },
+      annotations:[
+        {type:'zone', from:7, to:7, top:100.2, bottom:98.6, label:'Order Block'},
+        {type:'zone', from:18, to:20, top:100.2, bottom:98.6, label:'ahora resistencia'},
+        {type:'label', index:11, y:102.3, text:'parece alcista', pos:'above'},
+        {type:'x', index:21, y:94.35, label:'continúa cayendo'}
+      ]});
+
+    // Bearish Breaker Block definition
+    renderChart('chart-bearish-breaker', { seed:601, n:24, start:100, vol:0.4, ticker:'GBPUSD · 1H — Breaker Block bajista',
+      overrides:{
+        3:{ open:97.0, close:100.0, high:100.3, low:96.8 },
+        7:{ open:99.5, close:98.0, high:99.7, low:97.8 },
+        11:{ open:98.5, close:102.0, high:102.3, low:98.3 },
+        15:{ open:101.0, close:96.0, high:101.2, low:95.8 },
+        19:{ open:97.0, close:98.5, high:98.7, low:96.8 },
+        23:{ open:98.0, close:94.0, high:98.2, low:93.8 }
+      },
+      annotations:[
+        {type:'zone', from:7, to:7, top:99.7, bottom:97.8, label:'Breaker Block (mínimo)'},
+        {type:'zone', from:18, to:20, top:99.7, bottom:97.8, label:'regreso → corto'},
+        {type:'label', index:3, y:100.3, text:'máximo', pos:'above'},
+        {type:'label', index:11, y:102.3, text:'máximo superior', pos:'above'},
+        {type:'label', index:15, y:96.15, text:'mínimo inferior', pos:'above', color:'red'}
+      ]});
+
+    // Bullish Breaker Block definition
+    renderChart('chart-bullish-breaker', { seed:602, n:24, start:100, vol:0.4, ticker:'GBPUSD · 1H — Breaker Block alcista',
+      overrides:{
+        3:{ open:100.0, close:97.0, high:100.2, low:96.8 },
+        7:{ open:98.5, close:100.0, high:100.3, low:98.3 },
+        11:{ open:99.0, close:95.0, high:99.2, low:94.8 },
+        15:{ open:96.0, close:101.0, high:101.3, low:95.8 },
+        19:{ open:100.0, close:98.7, high:100.2, low:98.5 },
+        23:{ open:99.0, close:103.0, high:103.3, low:98.8 }
+      },
+      annotations:[
+        {type:'zone', from:7, to:7, top:100.3, bottom:98.3, label:'Breaker Block (máximo)'},
+        {type:'zone', from:18, to:20, top:100.3, bottom:98.3, label:'regreso → largo'},
+        {type:'label', index:3, y:96.8, text:'mínimo', pos:'below'},
+        {type:'label', index:11, y:95.15, text:'mínimo inferior', pos:'above', color:'green'},
+        {type:'label', index:15, y:101.3, text:'máximo superior', pos:'above', color:'green'}
+      ]});
+
+    // Real example: bullish, with target and stop
+    renderChart('chart-real-bullish', { seed:603, n:26, start:100, vol:0.4, ticker:'EURUSD · 1H',
+      overrides:{
+        3:{ open:100.0, close:97.0, high:100.2, low:96.8 },
+        7:{ open:98.5, close:100.0, high:100.3, low:98.3 },
+        11:{ open:99.0, close:95.0, high:99.2, low:94.8 },
+        15:{ open:96.0, close:101.0, high:101.3, low:95.8 },
+        19:{ open:100.0, close:98.7, high:100.2, low:98.5 },
+        23:{ open:99.0, close:103.0, high:103.3, low:98.8 }
+      },
+      annotations:[
+        {type:'zone', from:7, to:7, top:100.3, bottom:98.3, label:'zona de Breaker Block'},
+        {type:'line', from:19, to:23, y:98.4, color:'red'},
+        {type:'line', from:19, to:23, y:104.0, color:'green'},
+        {type:'label', index:23, y:104.0, text:'objetivo — R:R 2', pos:'above', color:'green'},
+        {type:'label', index:19, y:98.4, text:'stop', pos:'below', color:'red'}
+      ]});
+
+    // Real example: bearish
+    renderChart('chart-real-bearish', { seed:604, n:24, start:100, vol:0.4, ticker:'AUDUSD · 1H',
+      overrides:{
+        3:{ open:97.0, close:100.0, high:100.3, low:96.8 },
+        7:{ open:99.5, close:98.0, high:99.7, low:97.8 },
+        11:{ open:98.5, close:102.0, high:102.3, low:98.3 },
+        15:{ open:101.0, close:96.0, high:101.2, low:95.8 },
+        19:{ open:97.0, close:98.5, high:98.7, low:96.8 },
+        23:{ open:98.0, close:93.5, high:98.2, low:93.3 }
+      },
+      annotations:[
+        {type:'zone', from:7, to:7, top:99.7, bottom:97.8, label:'zona de Breaker Block'},
+        {type:'zone', from:18, to:20, top:99.7, bottom:97.8, label:'retest de resistencia'},
+        {type:'label', index:21, y:94.15, text:'continúa bajando', pos:'above', color:'red'}
+      ]});
+  });
+
+  /* ---------- ambient drifting candles ---------- */
+  (function(){
+    const wrap=document.getElementById('ambient');
+    const rand=mulberry32(42);
+    for(let i=0;i<14;i++){
+      const s=document.createElement('span');
+      const up = rand() > 0.5;
+      s.className = 'c ' + (up?'up':'down');
+      s.style.background = up ? 'var(--green)' : 'var(--red)';
+      s.style.left = (rand()*100)+'vw';
+      s.style.height = (40+rand()*120)+'px';
+      s.style.animationDuration = (28+rand()*30)+'s';
+      s.style.animationDelay = (-rand()*40)+'s';
+      wrap.appendChild(s);
+    }
+  })();
+
+  /* ---------- progress rail + reveal + theme glow ---------- */
+  const sections = Array.from(document.querySelectorAll('main section[data-index]'));
+  const rail = document.getElementById('rail');
+  const railFill = document.getElementById('railFill');
+  const glows = { blue:document.getElementById('glow-blue'), green:document.getElementById('glow-green'), red:document.getElementById('glow-red') };
+
+  sections.forEach(sec => {
+    const btn = document.createElement('button');
+    btn.className = 'rail-dot'; btn.dataset.index = sec.dataset.index;
+    btn.innerHTML = '<span class="dot"></span><span class="label">' + sec.dataset.label + '</span>';
+    btn.addEventListener('click', () => sec.scrollIntoView({behavior:'smooth'}));
+    rail.appendChild(btn);
+  });
+  const dots = Array.from(document.querySelectorAll('.rail-dot'));
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if(entry.isIntersecting){
+        entry.target.classList.add('in-view');
+        const idx = entry.target.dataset.index;
+        dots.forEach(d => d.classList.toggle('active', d.dataset.index === idx));
+        railFill.style.height = ((Number(idx)+1) / sections.length * 100) + '%';
+        const theme = entry.target.dataset.theme || 'blue';
+        Object.keys(glows).forEach(k => glows[k].classList.toggle('active', k===theme));
+      }
+    });
+  }, { threshold: 0.45 });
+  sections.forEach(sec => io.observe(sec));
+
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.draw-hero, .draw-hero-rect').forEach(el => {
+      el.style.strokeDasharray = '1'; el.style.strokeDashoffset = '1';
+      requestAnimationFrame(() => { el.style.transition = 'stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1)'; el.style.strokeDashoffset = '0'; });
+    });
+  });
+</script>
+</body>
+</html>
